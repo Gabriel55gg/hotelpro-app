@@ -103,7 +103,7 @@ RespostaIA interpretarResposta(String bruto) {
 // -----------------------------------------------------------------------------
 String _s(dynamic v) => v == null ? '' : v.toString().trim();
 double _d(dynamic v) => v is num ? v.toDouble() : lerValor(_s(v));
-int _indiceQuarto(String numero) => globalGerenciador.listaQuartos.indexWhere((q) => '${q.id}'.trim() == numero.trim());
+int _indiceQuarto(String numero) => globalGerenciador.listaQuartos.indexWhere((q) => q.id.trim() == numero.trim());
 
 String _fmtCpf(String s) {
   final d = s.replaceAll(RegExp(r'\D'), '');
@@ -148,9 +148,9 @@ String executarAcao(AcaoIA a) {
       final idx = _indiceQuarto(_s(d['numero']));
       if (idx < 0) throw Exception('Não achei o quarto ${_s(d['numero'])}.');
       final q = g.listaQuartos[idx];
-      final novoNumero = _s(d['novo_numero']).isEmpty ? '${q.id}' : _s(d['novo_numero']);
-      if (novoNumero != '${q.id}' && _indiceQuarto(novoNumero) >= 0) throw Exception('Já existe um quarto $novoNumero.');
-      final tipo = _s(d['tipo']).isEmpty ? '${q.tipo}' : _s(d['tipo']);
+      final novoNumero = _s(d['novo_numero']).isEmpty ? q.id : _s(d['novo_numero']);
+      if (novoNumero != q.id && _indiceQuarto(novoNumero) >= 0) throw Exception('Já existe um quarto $novoNumero.');
+      final tipo = _s(d['tipo']).isEmpty ? q.tipo : _s(d['tipo']);
       final diaria = _d(d['diaria']) > 0 ? _d(d['diaria']) : (q.valorDiaria as num).toDouble();
       g.editarQuarto(idx, novoNumero, tipo, diaria);
       globalAtualizar.value++;

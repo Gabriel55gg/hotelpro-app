@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'main.dart';
 import 'assistente_sheet.dart';
+import 'inicio_screen.dart' show globalNomePousada;
 
 // =============================================================================
 //  FINANCEIRO (nova versão)
@@ -21,7 +22,6 @@ const _mesesAbrev = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'se
 
 const _catsGasto = <(String, String)>[
   ('🧹', 'Limpeza'),
-  ('🍽️', 'Alimentação'),
   ('🔧', 'Manutenção'),
   ('💡', 'Contas'),
   ('👷', 'Equipe'),
@@ -30,7 +30,6 @@ const _catsGasto = <(String, String)>[
 
 const _palavras = <String, List<String>>{
   'Limpeza': ['limp', 'sabao', 'sabão', 'detergente', 'lavanderia', 'toalha', 'lencol', 'lençol', 'cloro'],
-  'Alimentação': ['café', 'cafe', 'almoço', 'almoco', 'comida', 'mercado', 'padaria', 'aliment', 'bebida', 'jantar'],
   'Manutenção': ['manut', 'conserto', 'reparo', 'pintura', 'encanador', 'eletric', 'obra', 'ar condicionado'],
   'Contas': ['luz', 'energia', 'água', 'agua', 'internet', 'telefone', 'aluguel', 'imposto', 'taxa', 'gás', 'gas', 'conta'],
   'Equipe': ['salário', 'salario', 'funcion', 'diarista', 'camareira', 'pagamento', 'equipe', 'comiss'],
@@ -189,6 +188,8 @@ class _FinanceiroScreenTabState extends State<FinanceiroScreenTab> {
                   const SizedBox(height: 12),
                   _Aparece(ordem: 2, child: _grafico(context, todos)),
                   const SizedBox(height: 12),
+                  _Aparece(ordem: 3, child: _indicadores(context, doMes, ent, sai, lucro)),
+                  const SizedBox(height: 12),
                   _Aparece(ordem: 3, child: _categorias(context, doMes, sai)),
                   const SizedBox(height: 12),
                   _Aparece(ordem: 4, child: _aurora(context, doMes, lucro, sai)),
@@ -279,38 +280,349 @@ class _FinanceiroScreenTabState extends State<FinanceiroScreenTab> {
 
   Widget _seletorMes(BuildContext context) {
     final c = context.c;
-    Widget seta(IconData ic, bool ativo, VoidCallback onTap) => BotaoAnimado(
-          onTap: ativo ? onTap : () {},
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Icon(ic, size: 22, color: ativo ? c.text : c.text3.withValues(alpha: 0.4)),
+    final agora = DateTime(DateTime.now().year, DateTime.now().month);
+    Widget seta(IconData ic, String rotulo, bool ativo, VoidCallback onTap) => Semantics(
+          button: true,
+          label: rotulo,
+          child: BotaoAnimado(
+            onTap: ativo ? onTap : () {},
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Icon(ic, size: 22, color: ativo ? c.text : c.text3.withValues(alpha: 0.4)),
+            ),
           ),
         );
-    return Center(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(99), border: Border.all(color: c.border, width: c.bw)),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            seta(Icons.chevron_left_rounded, true, () => setState(() => _mes = _addMes(_mes, -1))),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              child: SizedBox(
-                key: ValueKey(_mes),
-                width: 150,
-                child: Text(
-                  '${_mesesNome[_mes.month - 1][0].toUpperCase()}${_mesesNome[_mes.month - 1].substring(1)} ${_mes.year}',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: c.text),
+    final nome = '${_mesesNome[_mes.month - 1][0].toUpperCase()}${_mesesNome[_mes.month - 1].substring(1)} ${_mes.year}';
+    return Column(
+      children: [
+        Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(99), border: Border.all(color: c.border, width: c.bw)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                seta(Icons.chevron_left_rounded, 'Mês anterior', true, () => setState(() => _mes = _addMes(_mes, -1))),
+                BotaoAnimado(
+                  onTap: _escolherMes,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 220),
+                          child: Text(
+                            nome,
+                            key: ValueKey(_mes),
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: c.text),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(Icons.expand_more_rounded, size: 18, color: c.text2),
+                      ],
+                    ),
+                  ),
                 ),
+                seta(Icons.chevron_right_rounded, 'Próximo mês', !_ehMesAtual, () => setState(() => _mes = _addMes(_mes, 1))),
+              ],
+            ),
+          ),
+        ),
+        // Atalho que aparece só quando você está em outro mês
+        AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          child: _ehMesAtual
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: BotaoAnimado(
+                    onTap: () => setState(() => _mes = agora),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: c.brandSoft,
+                        borderRadius: BorderRadius.circular(99),
+                        border: Border.all(color: c.brand.withValues(alpha: 0.6), width: c.bw),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.today_rounded, size: 16, color: c.brandDark),
+                          const SizedBox(width: 6),
+                          Text('Voltar para o mês atual', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: c.brandDark)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+
+  /// Janela com o ano no topo e os 12 meses em grade. Meses futuros ficam bloqueados.
+  void _escolherMes() {
+    final agora = DateTime(DateTime.now().year, DateTime.now().month);
+    var ano = _mes.year;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 412),
+      builder: (ctx) {
+        return StatefulBuilder(builder: (ctx, setS) {
+          final c = ctx.c;
+          Widget setaAno(IconData ic, String rotulo, bool ativo, VoidCallback onTap) => Semantics(
+                button: true,
+                label: rotulo,
+                child: BotaoAnimado(
+                  onTap: ativo ? onTap : () {},
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Icon(ic, size: 24, color: ativo ? c.text : c.text3.withValues(alpha: 0.4)),
+                  ),
+                ),
+              );
+          return Container(
+            decoration: _decoSheet(c),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(width: 44, height: 5, decoration: BoxDecoration(color: c.track, borderRadius: BorderRadius.circular(99))),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      setaAno(Icons.chevron_left_rounded, 'Ano anterior', ano > 2020, () => setS(() => ano--)),
+                      Expanded(
+                        child: Text('$ano', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: c.text)),
+                      ),
+                      setaAno(Icons.chevron_right_rounded, 'Próximo ano', ano < agora.year, () => setS(() => ano++)),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  GridView.count(
+                    crossAxisCount: 3,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: 2.1,
+                    children: List.generate(12, (i) {
+                      final m = DateTime(ano, i + 1);
+                      final futuro = m.isAfter(agora);
+                      final sel = _mesmoMes(m, _mes);
+                      final atual = _mesmoMes(m, agora);
+                      final nome = _mesesNome[i][0].toUpperCase() + _mesesNome[i].substring(1, 3);
+                      return BotaoAnimado(
+                        onTap: futuro
+                            ? () {}
+                            : () {
+                                setState(() => _mes = m);
+                                Navigator.pop(ctx);
+                              },
+                        child: Container(
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: sel ? c.brand : c.surface,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: sel ? c.brand : (atual ? c.brand : c.border), width: atual ? 2 : c.bw),
+                          ),
+                          child: Text(
+                            nome,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              color: futuro ? c.text3.withValues(alpha: 0.4) : (sel ? c.onBrand : c.text),
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                  if (!_ehMesAtual) ...[
+                    const SizedBox(height: 14),
+                    BotaoAnimado(
+                      onTap: () {
+                        setState(() => _mes = agora);
+                        Navigator.pop(ctx);
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: c.brandSoft, borderRadius: BorderRadius.circular(14), border: Border.all(color: c.brand.withValues(alpha: 0.6), width: c.bw)),
+                        child: Text('Ir para o mês atual', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: c.brandDark)),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-            seta(Icons.chevron_right_rounded, !_ehMesAtual, () => setState(() => _mes = _addMes(_mes, 1))),
+          );
+        });
+      },
+    );
+  }
+
+  // ---------------------------------------------------------- INDICADORES
+  Widget _indicadores(BuildContext context, List<_Mov> doMes, double ent, double sai, double lucro) {
+    final c = context.c;
+    final hoje = DateTime.now();
+    final diasNoMes = DateTime(_mes.year, _mes.month + 1, 0).day;
+    final diasPassados = _ehMesAtual ? hoje.day : diasNoMes;
+    final entradas = doMes.where((m) => m.entrada).toList();
+    final gastos = doMes.where((m) => !m.entrada).toList()..sort((a, b) => b.valor.compareTo(a.valor));
+
+    final ticket = entradas.isEmpty ? 0.0 : ent / entradas.length;
+    final mediaDia = diasPassados > 0 ? ent / diasPassados : 0.0;
+    final margem = ent > 0 ? (lucro / ent) * 100 : 0.0;
+    final projecao = _ehMesAtual && diasPassados > 0 ? (lucro / diasPassados) * diasNoMes : null;
+
+    Widget tile(String glifo, String rotulo, String valor, {Color? cor, String? dica}) {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: c.bg,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: c.borderSoft, width: c.bw),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Emo(glifo, tamanho: 14),
+              const SizedBox(width: 6),
+              Expanded(child: Text(rotulo, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.text2))),
+            ]),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(valor, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: cor ?? c.text)),
+            ),
+            if (dica != null) ...[
+              const SizedBox(height: 2),
+              Text(dica, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: c.text3)),
+            ],
           ],
         ),
+      );
+    }
+
+    final tiles = <Widget>[
+      tile('🧾', 'Ticket médio', _v(ticket), dica: '${entradas.length} check-out(s)'),
+      tile('📅', 'Média por dia', _v(mediaDia), dica: 'de entrada no mês'),
+      tile('📈', 'Margem', _oculto ? '••••' : '${margem.toStringAsFixed(0)}%', cor: margem < 0 ? c.red : c.green, dica: 'lucro sobre entradas'),
+      tile('🏁', projecao == null ? 'Maior gasto' : 'Projeção do mês',
+          projecao == null ? (gastos.isEmpty ? _v(0) : _v(gastos.first.valor)) : _v(projecao),
+          cor: projecao != null && projecao < 0 ? c.red : null,
+          dica: projecao == null ? (gastos.isEmpty ? 'sem gastos' : gastos.first.desc) : 'lucro estimado no fim'),
+    ];
+
+    return HCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Indicadores do mês', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
+          const SizedBox(height: 12),
+          LayoutBuilder(builder: (context, box) {
+            final w = (box.maxWidth - 10) / 2;
+            return Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: tiles.map((t) => SizedBox(width: w, child: t)).toList(),
+            );
+          }),
+          const SizedBox(height: 16),
+          Row(children: [
+            const AvatarAssistente(tamanho: 22),
+            const SizedBox(width: 8),
+            Expanded(child: Text('Pergunte à $kNomeAssistente', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: c.text2))),
+          ]),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: const [
+              ('📊', 'Resumo do mês'),
+              ('✂️', 'Onde posso economizar?'),
+              ('🚀', 'Como aumentar meu lucro?'),
+              ('🔮', 'Previsão de fechamento do mês'),
+            ].map((p) {
+              return BotaoAnimado(
+                onTap: () => abrirAssistente(context, pergunta: p.$2),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: c.surface,
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(color: c.border, width: c.bw),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Emo(p.$1, tamanho: 14),
+                    const SizedBox(width: 6),
+                    Text(p.$2, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.text)),
+                  ]),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 14),
+          BotaoAnimado(
+            onTap: () => _copiarRelatorio(doMes, ent, sai, lucro),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: c.brandSoft,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: c.brand.withValues(alpha: 0.6), width: c.bw),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.copy_all_rounded, size: 18, color: c.brandDark),
+                  const SizedBox(width: 8),
+                  Text('Copiar relatório do mês', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: c.brandDark)),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
+  }
+
+  /// Monta um resumo em texto e copia (dá para colar no WhatsApp ou e-mail).
+  void _copiarRelatorio(List<_Mov> doMes, double ent, double sai, double lucro) {
+    final nome = '${_mesesNome[_mes.month - 1][0].toUpperCase()}${_mesesNome[_mes.month - 1].substring(1)} ${_mes.year}';
+    final porCat = <String, double>{};
+    for (final m in doMes.where((m) => !m.entrada)) {
+      porCat[m.cat] = (porCat[m.cat] ?? 0) + m.valor;
+    }
+    final cats = porCat.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final b = StringBuffer()
+      ..writeln('Relatório financeiro - $nome')
+      ..writeln('Pousada: ${globalNomePousada.value}')
+      ..writeln()
+      ..writeln('Entradas: ${moeda(ent)}')
+      ..writeln('Gastos: ${moeda(sai)}')
+      ..writeln('Lucro líquido: ${moeda(lucro)}');
+    if (cats.isNotEmpty) {
+      b
+        ..writeln()
+        ..writeln('Gastos por categoria:');
+      for (final e in cats) {
+        b.writeln('- ${e.key}: ${moeda(e.value)}');
+      }
+    }
+    Clipboard.setData(ClipboardData(text: b.toString().trim()));
+    HapticFeedback.mediumImpact();
+    aviso(context, 'Relatório copiado. É só colar onde quiser.');
   }
 
   Widget _hero(BuildContext context, double lucro, double ent, double sai, double lucroAnt) {
@@ -425,7 +737,11 @@ class _FinanceiroScreenTabState extends State<FinanceiroScreenTab> {
 
   Widget _grafico(BuildContext context, List<_Mov> todos) {
     final c = context.c;
-    final meses = List.generate(6, (i) => _addMes(_mes, i - 5));
+    // A janela termina no mês atual. Só desloca se o mês escolhido for mais antigo.
+    final agora = DateTime(DateTime.now().year, DateTime.now().month);
+    var fim = agora;
+    if (_mes.isBefore(_addMes(agora, -5))) fim = _addMes(_mes, 5);
+    final meses = List.generate(6, (i) => _addMes(fim, i - 5));
     final dados = meses.map((m) => (m, _soma(todos, m, true), _soma(todos, m, false))).toList();
     final maxV = dados.fold<double>(0, (a, d) => math.max(a, math.max(d.$2, d.$3)));
     const altura = 96.0;
@@ -878,7 +1194,7 @@ class _FinanceiroScreenTabState extends State<FinanceiroScreenTab> {
                       }).toList(),
                     ),
                     const SizedBox(height: 16),
-                    campo(ctx, descCtrl, 'Descrição (opcional)'),
+                    campo(ctx, descCtrl, cat == 'Outros' ? 'Nome do gasto *' : 'Descrição (opcional)'),
                     if (erro != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 10),
@@ -893,6 +1209,10 @@ class _FinanceiroScreenTabState extends State<FinanceiroScreenTab> {
                           return;
                         }
                         final d = descCtrl.text.trim();
+                        if (cat == 'Outros' && d.isEmpty) {
+                          setS(() => erro = 'Escreva o nome do gasto (ex.: Conserto da porta).');
+                          return;
+                        }
                         globalGerenciador.adicionarGasto(d.isEmpty ? cat : '$cat · $d', valor);
                         Navigator.pop(ctx);
                         setState(() {});

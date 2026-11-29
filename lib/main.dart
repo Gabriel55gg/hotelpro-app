@@ -12,7 +12,7 @@ import 'financeiro_screen.dart';
 import 'inicio_screen.dart';
 import 'ia_historico.dart';
 import 'ia_acoes.dart';
-
+import 'screens/hospede_detalhe_screen.dart';
 
 
 // >>> COLE AQUI os dados do seu projeto (Supabase > Project Settings > API) <<<
@@ -76,29 +76,28 @@ class HotelColors extends ThemeExtension<HotelColors> {
             offset: const Offset(0, 6),
           ),
         ];
-
-    // ---- CLARO: marfim com latão ----
+ // ---- CLARO: azul-gelo com azul sereno ----
   static const _claro = HotelColors(
     dark: false, hc: false,
-    page: Color(0xFFE8E5DD), frame: Color(0xFF14181F),
-    bg: Color(0xFFF6F4EF), surface: Color(0xFFFFFFFF),
-    border: Color(0xFFE3DFD5), borderSoft: Color(0xFFEEEBE2),
-    text: Color(0xFF14181F), text2: Color(0xFF4D5665), text3: Color(0xFF6D7686),
-    brand: Color(0xFFB08D45), brandDark: Color(0xFF6E5420), brandSoft: Color(0xFFF3EBDA), onBrand: Color(0xFF14181F),
-    purple: Color(0xFF3B5B8C), purpleSoft: Color(0xFFE6ECF6),
-    green: Color(0xFF1F7A4F), greenSoft: Color(0xFFE0F2E9),
-    red: Color(0xFFB4323E), redSoft: Color(0xFFF8E3E5),
+    page: Color(0xFFE6EDF5), frame: Color(0xFF14202E),
+    bg: Color(0xFFF3F7FB), surface: Color(0xFFFFFFFF),
+    border: Color(0xFFDCE5EF), borderSoft: Color(0xFFE8EEF5),
+    text: Color(0xFF14202E), text2: Color(0xFF4A5B70), text3: Color(0xFF66778C),
+    brand: Color(0xFF2F6FBF), brandDark: Color(0xFF1F4E8C), brandSoft: Color(0xFFE3EEFB), onBrand: Color(0xFFFFFFFF),
+    purple: Color(0xFF5B6FC4), purpleSoft: Color(0xFFE6EAF8),
+    green: Color(0xFF1F8A5B), greenSoft: Color(0xFFE0F3EA),
+    red: Color(0xFFC23B4A), redSoft: Color(0xFFFBE4E7),
   );
 
-  // ---- ESCURO: grafite com latão (padrão) ----
+  // ---- ESCURO: azul-noite (padrão) ----
   static const _escuro = HotelColors(
     dark: true, hc: false,
-    page: Color(0xFF07090C), frame: Color(0xFF232A35),
-    bg: Color(0xFF0E1116), surface: Color(0xFF151A22),
-    border: Color(0xFF252C38), borderSoft: Color(0xFF1C222C),
-    text: Color(0xFFEDEAE3), text2: Color(0xFFA9B0BC), text3: Color(0xFF7C8594),
-    brand: Color(0xFFC6A664), brandDark: Color(0xFFDCC48E), brandSoft: Color(0xFF1B2130), onBrand: Color(0xFF0E1116),
-    purple: Color(0xFF8FA8D0), purpleSoft: Color(0xFF172033),
+    page: Color(0xFF070D14), frame: Color(0xFF1E2A38),
+    bg: Color(0xFF0C141D), surface: Color(0xFF131E2A),
+    border: Color(0xFF223144), borderSoft: Color(0xFF192636),
+    text: Color(0xFFEAF0F7), text2: Color(0xFFA6B4C6), text3: Color(0xFF7B8CA1),
+    brand: Color(0xFF6EA8F0), brandDark: Color(0xFFA8CBF8), brandSoft: Color(0xFF15263B), onBrand: Color(0xFF0A1420),
+    purple: Color(0xFF9FB0F0), purpleSoft: Color(0xFF1A2038),
     green: Color(0xFF3DBE8B), greenSoft: Color(0xFF11281F),
     red: Color(0xFFE5606E), redSoft: Color(0xFF2C171B),
   );
@@ -106,12 +105,12 @@ class HotelColors extends ThemeExtension<HotelColors> {
   // ---- CLARO + ALTO CONTRASTE ----
   static const _claroHc = HotelColors(
     dark: false, hc: true,
-    page: Color(0xFFE7E1D3), frame: Color(0xFF1A1408),
+    page: Color(0xFFE4EAF2), frame: Color(0xFF0A1A33),
     bg: Color(0xFFFFFFFF), surface: Color(0xFFFFFFFF),
-    border: Color(0xFF1A1408), borderSoft: Color(0xFF1A1408),
-    text: Color(0xFF000000), text2: Color(0xFF2A2210), text3: Color(0xFF4A3E20),
-    brand: Color(0xFF7A5A00), brandDark: Color(0xFF5C4300), brandSoft: Color(0xFFF7ECCB), onBrand: Color(0xFFFFFFFF),
-    purple: Color(0xFF7A3E00), purpleSoft: Color(0xFFF6E7D4),
+    border: Color(0xFF0A1A33), borderSoft: Color(0xFF0A1A33),
+    text: Color(0xFF000000), text2: Color(0xFF12233D), text3: Color(0xFF2E4466),
+    brand: Color(0xFF0B4DA2), brandDark: Color(0xFF073576), brandSoft: Color(0xFFDCE9FA), onBrand: Color(0xFFFFFFFF),
+    purple: Color(0xFF2B3A99), purpleSoft: Color(0xFFE4E7FA),
     green: Color(0xFF0B6B2E), greenSoft: Color(0xFFDCF5E5),
     red: Color(0xFFA30000), redSoft: Color(0xFFFDE4E4),
   );
@@ -121,13 +120,15 @@ class HotelColors extends ThemeExtension<HotelColors> {
     dark: true, hc: true,
     page: Color(0xFF000000), frame: Color(0xFFFFFFFF),
     bg: Color(0xFF000000), surface: Color(0xFF000000),
-    border: Color(0xFFFFFFFF), borderSoft: Color(0xFFE6E0D0),
-    text: Color(0xFFFFFFFF), text2: Color(0xFFF5F0E3), text3: Color(0xFFD8D0BC),
-    brand: Color(0xFFF2C94C), brandDark: Color(0xFFFFE08A), brandSoft: Color(0xFF2A2110), onBrand: Color(0xFF000000),
-    purple: Color(0xFFF2E3B0), purpleSoft: Color(0xFF2A2418),
+    border: Color(0xFFFFFFFF), borderSoft: Color(0xFFDCE6F2),
+    text: Color(0xFFFFFFFF), text2: Color(0xFFEAF1FA), text3: Color(0xFFBFCBDC),
+    brand: Color(0xFF8CC1FF), brandDark: Color(0xFFBBDAFF), brandSoft: Color(0xFF0F2338), onBrand: Color(0xFF000000),
+    purple: Color(0xFFB8C4FF), purpleSoft: Color(0xFF1A1F3D),
     green: Color(0xFF7CF5A6), greenSoft: Color(0xFF12301F),
     red: Color(0xFFFF9A9A), redSoft: Color(0xFF3A1818),
   );
+
+ 
 
   static HotelColors pick(bool escuro, bool altoContraste) =>
       escuro ? (altoContraste ? _escuroHc : _escuro) : (altoContraste ? _claroHc : _claro);
@@ -244,12 +245,22 @@ class _HotelProAppState extends State<HotelProApp> with WidgetsBindingObserver {
         extensions: [c],
         fontFamily: 'sans-serif', dialogTheme: DialogThemeData(backgroundColor: c.surface),
       ),
-      builder: (context, child) {
+
+
+     builder: (context, child) {
+        // Em telas estreitas (< 360 px) limitei o aumento da fonte para o
+        // layout não quebrar. O usuário ainda pode aumentar até esse limite.
+
+        final largura = MediaQuery.of(context).size.width;
+        final maxEscala = largura < 360 ? 1.1 : 1.3;
         return MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(_escalaFonte)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(_escalaFonte.clamp(0.85, maxEscala)),
+          ),
           child: child!,
         );
       },
+
       home: MobileFrameWrapper(
         child: _estaLogado
             ? MainScreenHolder(
@@ -1573,9 +1584,9 @@ class _MainScreenHolderState extends State<MainScreenHolder> {
     // As telas são criadas aqui (e não no initState) para sempre refletirem o tema atual.
     final telas = <Widget>[
     InicioHotelScreen(onOpenDrawer: () => _scaffoldKey.currentState?.openDrawer()),
-      const QuartosScreenTab(),
-      const HospedesScreenTab(),
-      const FinanceiroScreenTab(),
+const QuartosScreenTab(),
+const HospedesScreenTab(),
+const FinanceiroScreenTab(),
     ];
 
     return Scaffold(
@@ -1720,7 +1731,6 @@ class _ItemNav {
   final String rotulo;
   const _ItemNav(this.glifo, this.rotulo);
 }
-
 class _BarraInferior extends StatelessWidget {
   final int selecionado;
   final ValueChanged<int> onSelecionar;
@@ -1747,36 +1757,45 @@ class _BarraInferior extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: List.generate(_itens.length, (i) {
               final ativo = i == selecionado;
               final cor = ativo ? c.onBrand : c.text2;
-              return Semantics(
-                button: true,
-                selected: ativo,
-                label: _itens[i].rotulo,
-                child: BotaoAnimado(
-                  onTap: () {
-                    HapticFeedback.lightImpact();
-                    onSelecionar(i);
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    constraints: const BoxConstraints(minWidth: 76),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: ativo ? c.brand : Colors.transparent,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Emo(_itens[i].glifo, tamanho: 22, cor: cor),
-                        const SizedBox(height: 2),
-                        ExcludeSemantics(
-                          child: Text(_itens[i].rotulo, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: cor)),
-                        ),
-                      ],
+              // Expanded: cada botão ocupa a mesma fatia da largura, em qualquer celular.
+              return Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: ativo,
+                  label: _itens[i].rotulo,
+                  child: BotaoAnimado(
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      onSelecionar(i);
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      decoration: BoxDecoration(
+                        color: ativo ? c.brand : Colors.transparent,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Emo(_itens[i].glifo, tamanho: 22, cor: cor),
+                          const SizedBox(height: 2),
+                          ExcludeSemantics(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                _itens[i].rotulo,
+                                maxLines: 1,
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: cor),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -1788,7 +1807,6 @@ class _BarraInferior extends StatelessWidget {
     );
   }
 }
-
 // =============================================================================
 //  INÍCIO (DASHBOARD)
 // =============================================================================
@@ -2562,7 +2580,7 @@ class _QuartosScreenTabState extends State<QuartosScreenTab> {
       context,
       titulo: 'Check-in - Quarto $idQuarto',
       conteudo: SizedBox(
-        width: 260,
+        width: double.maxFinite,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -2629,7 +2647,7 @@ class _QuartosScreenTabState extends State<QuartosScreenTab> {
       context,
       titulo: 'Check-out - Quarto $idQuarto',
       conteudo: SizedBox(
-        width: 260,
+        width: double.maxFinite,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -2691,16 +2709,51 @@ class _QuartosScreenTabState extends State<QuartosScreenTab> {
   }
 }
 
-// =============================================================================
-//  HÓSPEDES
-// =============================================================================
-class HospedesScreenTab extends StatelessWidget {
+
+//__________Hospede_ScreenTab_________-
+
+class HospedesScreenTab extends StatefulWidget {
   const HospedesScreenTab({super.key});
+
+  @override
+  State<HospedesScreenTab> createState() => _HospedesScreenTabState();
+}
+
+class _HospedesScreenTabState extends State<HospedesScreenTab> {
+  final _buscaCtrl = TextEditingController();
+  String _busca = '';
+
+  @override
+  void dispose() {
+    _buscaCtrl.dispose();
+    super.dispose();
+  }
+
+  String _digitos(String s) => s.replaceAll(RegExp(r'[^0-9]'), '');
+
+  bool _hospedadoAgora(ClienteHistorico cli) {
+    return globalGerenciador.listaQuartos.any((q) =>
+        q.status == 'Ocupado' &&
+        ((cli.cpf.isNotEmpty && q.cpf == cli.cpf) ||
+            (cli.cpf.isEmpty && q.hospedePrincipal == cli.nome)));
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final clientes = globalGerenciador.historicoClientes;
+    final todos = globalGerenciador.historicoClientes;
+    final termo = _busca.trim().toLowerCase();
+    final termoNum = _digitos(termo);
+    final clientes = termo.isEmpty
+        ? todos
+        : todos.where((cli) {
+            if (cli.nome.toLowerCase().contains(termo)) return true;
+            if (termoNum.isNotEmpty &&
+                (_digitos(cli.cpf).contains(termoNum) || _digitos(cli.telefone).contains(termoNum))) {
+              return true;
+            }
+            return false;
+          }).toList();
 
     return SafeArea(
       child: Padding(
@@ -2710,46 +2763,70 @@ class HospedesScreenTab extends StatelessWidget {
           children: [
             Text('Hóspedes', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: c.text)),
             const SizedBox(height: 2),
-            Text('Histórico (CRM) gerado automaticamente nos check-ins.', style: TextStyle(fontSize: 13, color: c.text2)),
+            Text('Toque em um hóspede para ver tudo e editar.', style: TextStyle(fontSize: 13, color: c.text2)),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _buscaCtrl,
+              onChanged: (v) => setState(() => _busca = v),
+              cursorColor: c.brand,
+              style: TextStyle(color: c.text),
+              decoration: deco(context, 'Buscar por nome, CPF ou telefone'),
+            ),
             const SizedBox(height: 14),
             Expanded(
-              child: clientes.isEmpty
+              child: todos.isEmpty
                   ? estadoVazio(context, '👥', 'Nenhum hóspede no histórico', 'Os hóspedes aparecem aqui depois do primeiro check-in.')
-                  : ListView.separated(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      itemCount: clientes.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (context, index) {
-                        final cli = clientes[index];
-                        final inicial = cli.nome.trim().isEmpty ? '?' : cli.nome.trim()[0].toUpperCase();
-                        return HCard(
-                          padding: const EdgeInsets.all(14),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 44,
-                                height: 44,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(color: c.brandSoft, shape: BoxShape.circle, border: Border.all(color: c.brand, width: c.bw)),
-                                child: Text(inicial, style: TextStyle(color: c.brandDark, fontWeight: FontWeight.w800, fontSize: 18)),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                  : clientes.isEmpty
+                      ? estadoVazio(context, '🔍', 'Nenhum hóspede encontrado', 'Tente outro nome, CPF ou telefone.')
+                      : ListView.separated(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          itemCount: clientes.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 10),
+                          itemBuilder: (context, index) {
+                            final cli = clientes[index];
+                            final inicial = cli.nome.trim().isEmpty ? '?' : cli.nome.trim()[0].toUpperCase();
+                            final hospedado = _hospedadoAgora(cli);
+                            return BotaoAnimado(
+                              onTap: () => Navigator.of(context)
+                                  .push(MaterialPageRoute(
+                                    builder: (_) => HospedeDetalheScreen(cpf: cli.cpf, nome: cli.nome),
+                                  ))
+                                  .then((_) {
+                                if (mounted) setState(() {});
+                              }),
+                              child: HCard(
+                                padding: const EdgeInsets.all(14),
+                                child: Row(
                                   children: [
-                                    Text(cli.nome, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
-                                    const SizedBox(height: 2),
-                                    Text('CPF: ${cli.cpf}', style: TextStyle(fontSize: 12, color: c.text2)),
-                                    Text('Tel: ${cli.telefone}', style: TextStyle(fontSize: 12, color: c.text2)),
+                                    Container(
+                                      width: 44,
+                                      height: 44,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(color: c.brandSoft, shape: BoxShape.circle, border: Border.all(color: c.brand, width: c.bw)),
+                                      child: Text(inicial, style: TextStyle(color: c.brandDark, fontWeight: FontWeight.w800, fontSize: 18)),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(cli.nome, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
+                                          const SizedBox(height: 2),
+                                          Text('CPF: ${cli.cpf}', style: TextStyle(fontSize: 12, color: c.text2)),
+                                          Text('Tel: ${cli.telefone}', style: TextStyle(fontSize: 12, color: c.text2)),
+                                        ],
+                                      ),
+                                    ),
+                                    if (hospedado)
+                                      Selo(texto: 'Hospedado', cor: c.green, fundo: c.greenSoft)
+                                    else
+                                      Icon(Icons.chevron_right_rounded, color: c.text3),
                                   ],
                                 ),
                               ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
+                            );
+                          },
+                        ),
             ),
           ],
         ),

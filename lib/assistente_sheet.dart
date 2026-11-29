@@ -73,18 +73,20 @@ class _Msg {
   _Msg(this.minha, this.texto, [DateTime? hora]) : hora = hora ?? DateTime.now();
 }
 
-void abrirAssistente(BuildContext context) {
+void abrirAssistente(BuildContext context, {String? pergunta}) {
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     constraints: const BoxConstraints(maxWidth: 412),
-    builder: (_) => const AssistenteIASheet(),
+    builder: (_) => AssistenteIASheet(perguntaInicial: pergunta),
   );
 }
 
 class AssistenteIASheet extends StatefulWidget {
-  const AssistenteIASheet({super.key});
+  /// Se vier preenchida, a pergunta é enviada sozinha assim que a janela abre.
+  final String? perguntaInicial;
+  const AssistenteIASheet({super.key, this.perguntaInicial});
 
   @override
   State<AssistenteIASheet> createState() => _AssistenteIASheetState();
@@ -108,6 +110,12 @@ class _AssistenteIASheetState extends State<AssistenteIASheet> {
     super.initState();
     globalFinanceiroIA.novaConversa();
     IaHistorico.nova();
+    final p = widget.perguntaInicial;
+    if (p != null && p.trim().isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _enviar(p);
+      });
+    }
   }
 
   @override

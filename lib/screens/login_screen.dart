@@ -3,19 +3,19 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase, AuthException;
 
-/// Paleta do HotelPro: preto + dourado.
-/// Combinações texto/fundo seguem contraste WCAG AA.
+
+/// Paleta do HotelPro: azul-noite + azul sereno (combina com o app e o ícone).
 class _Paleta {
-  static const fundo = Color(0xFF0A0A0A);
-  static const campo = Color(0xFF161513);
-  static const borda = Color(0xFF76705F); // contorno dos campos (>= 3:1)
-  static const texto = Color(0xFFF5F1E8);
-  static const textoSuave = Color(0xFFB8B09E);
-  static const dica = Color(0xFF918A78);
-  static const ouro = Color(0xFFD4A537); // botão (texto preto = 9:1)
-  static const ouroClaro = Color(0xFFE8C36A); // links e foco
-  static const ouroSuave = Color(0xFFF2DDA0);
-  static const ouroProfundo = Color(0xFF2A2110);
+  static const fundo = Color(0xFF0C141D);
+  static const campo = Color(0xFF131E2A);
+  static const borda = Color(0xFF6B7F96); // contorno dos campos (>= 3:1)
+  static const texto = Color(0xFFEAF0F7);
+  static const textoSuave = Color(0xFFA6B4C6);
+  static const dica = Color(0xFF8393A8);
+  static const ouro = Color(0xFF6EA8F0); // botão principal (nome antigo mantido)
+  static const ouroClaro = Color(0xFFA8CBF8); // links e foco
+  static const ouroSuave = Color(0xFFCFE2FB);
+  static const ouroProfundo = Color(0xFF15263B);
   static const erro = Color(0xFFFF6B6B);
 }
 

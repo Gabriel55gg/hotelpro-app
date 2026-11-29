@@ -414,6 +414,76 @@ class GerenciadorQuartos {
     _salvarQuarto(q);
 
     return valorTotal;
+
+
+
+
+
+
+
+
+
+
+
+    
+  }
+   // ───────────────────── EDITAR CLIENTE DO HISTÓRICO ─────────────────────
+
+  /// Edita um hóspede do histórico. Devolve null se deu certo ou o texto do erro.
+  String? editarCliente({
+    required String cpfAntigo,
+    required String nomeAntigo,
+    required String nome,
+    required String cpf,
+    required String telefone,
+  }) {
+    final i = historicoClientes.indexWhere(
+        (c) => c.cpf == cpfAntigo && (cpfAntigo.isNotEmpty || c.nome == nomeAntigo));
+    if (i < 0) return 'Hóspede não encontrado.';
+    if (cpf.isNotEmpty && historicoClientes.any((c) => c.cpf == cpf && c != historicoClientes[i])) {
+      return 'Já existe outro hóspede com esse CPF.';
+    }
+
+    final antigo = historicoClientes[i];
+    final novo = ClienteHistorico(
+      nome: nome,
+      cpf: cpf,
+      telefone: telefone,
+      ultimaEstada: antigo.ultimaEstada,
+    );
+    historicoClientes[i] = novo;
+
+    // Se ele está hospedado agora, atualiza também o quarto.
+    for (final q in listaQuartos) {
+      if (q.status == 'Ocupado' &&
+          cpfAntigo.isNotEmpty &&
+          q.cpf == cpfAntigo) {
+        q.hospedePrincipal = nome;
+        q.cpf = cpf;
+        q.telefone = telefone;
+        _salvarQuarto(q);
+      }
+    }
+
+    // Banco: se o CPF mudou, apaga a linha antiga; depois grava a nova.
+    final empresa = empresaId;
+    if (empresa != null) {
+      _salvar(() async {
+        if (cpfAntigo.isNotEmpty && cpfAntigo != cpf) {
+          await _db
+              .from('clientes_historico')
+              .delete()
+              .eq('empresa_id', empresa)
+              .eq('cpf', cpfAntigo);
+        }
+        if (cpf.isNotEmpty) {
+          await _db
+              .from('clientes_historico')
+              .upsert(novo.toMap(empresa), onConflict: 'empresa_id,cpf');
+        }
+      });
+    }
+    return null;
   }
 
   // ───────────────────── CRUD DE QUARTOS ─────────────────────
