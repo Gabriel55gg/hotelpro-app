@@ -96,7 +96,7 @@ class AssinaturaFaixa extends StatelessWidget {
     final c = context.c;
     return ValueListenableBuilder<AssinaturaInfo>(
       valueListenable: globalAssinatura,
-      builder: (_, info, __) {
+      builder: (_, info, _) {
         String texto;
         Color cor;
         switch (info.status) {

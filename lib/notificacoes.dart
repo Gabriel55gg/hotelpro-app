@@ -519,7 +519,7 @@ class SinoNotificacoes extends StatelessWidget {
     final c = context.c;
     return ListenableBuilder(
       listenable: globalNotificacoes,
-      builder: (_, __) {
+      builder: (_, _) {
         final n = globalNotificacoes.naoLidas;
         return Semantics(
           button: true,

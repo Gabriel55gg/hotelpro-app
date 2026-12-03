@@ -913,8 +913,9 @@ class _NovaReservaSheetState extends State<_NovaReservaSheet> {
 
                   BotaoAnimado(
                     onTap: _pode ? _salvar : () {
-                      if (_quarto == null) aviso(context, 'Escolha um quarto.', erro: true);
-                      else if (_nome.text.trim().isEmpty) aviso(context, 'Informe o nome do hóspede.', erro: true);
+                      if (_quarto == null) {
+                        aviso(context, 'Escolha um quarto.', erro: true);
+                      } else if (_nome.text.trim().isEmpty) aviso(context, 'Informe o nome do hóspede.', erro: true);
                       else if (!cpfValido(_cpf.text)) aviso(context, 'Informe um CPF válido do hóspede.', erro: true);
                     },
                     child: AnimatedOpacity(

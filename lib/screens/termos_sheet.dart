@@ -21,7 +21,7 @@ void abrirTermos(BuildContext context, {bool privacidade = false}) {
 // =============================================================================
 class FolhaTermos extends StatelessWidget {
   final bool privacidade;
-  const FolhaTermos({required this.privacidade});
+  const FolhaTermos({super.key, required this.privacidade});
 
   static const _termos = [
     ('1. Sobre o HotelPro', 'O HotelPro é um aplicativo de gestão para pousadas e pequenas hospedagens: quartos, hóspedes, reservas e caixa. Ao criar a conta, você declara ser o responsável pela pousada cadastrada.'),

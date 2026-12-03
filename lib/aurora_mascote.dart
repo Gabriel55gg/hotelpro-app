@@ -56,7 +56,7 @@ class _AuroraMascoteState extends State<AuroraMascote> with SingleTickerProvider
           dimension: widget.tamanho,
           child: AnimatedBuilder(
             animation: _c,
-            builder: (_, __) => CustomPaint(painter: _AuroraPainter(_c.value, widget.humor, c)),
+            builder: (_, _) => CustomPaint(painter: _AuroraPainter(_c.value, widget.humor, c)),
           ),
         ),
       ),

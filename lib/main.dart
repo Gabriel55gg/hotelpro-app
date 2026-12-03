@@ -3,7 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show Supabase, AuthState;
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase, AuthState, AuthChangeEvent;
 import 'models/quartos.dart';
 
 import 'screens/auth_screen.dart';
@@ -203,7 +203,14 @@ class _HotelProAppState extends State<HotelProApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((data) {
-      if (mounted) setState(() => _estaLogado = data.session != null);
+      // Durante a redefinição de senha o usuário já tem sessão, mas só deve
+      // entrar no app depois de salvar a nova senha (ver kRecuperandoSenha).
+      if (data.event == AuthChangeEvent.passwordRecovery) {
+        kRecuperandoSenha.value = true;
+      }
+      if (mounted) {
+        setState(() => _estaLogado = data.session != null && !kRecuperandoSenha.value);
+      }
     });
     _lerSistema();   _carregarPreferencias();
   

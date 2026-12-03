@@ -2,11 +2,15 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show Supabase, AuthException;
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase, AuthException, OtpType, UserAttributes;
 
 import '../main.dart' show TelefoneInputFormatter;
 import 'auth_visual.dart';
 import 'termos_sheet.dart';
+
+/// Fica true enquanto o usuário redefine a senha (o main.dart não deve
+/// jogá-lo para dentro do app antes de ele digitar a senha nova).
+final ValueNotifier<bool> kRecuperandoSenha = ValueNotifier<bool>(false);
 
 /// Tela única de entrada: abas "Entrar" e "Criar conta".
 /// Substitui a LoginScreen no main.dart.
@@ -30,6 +34,8 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
   final _telefone = TextEditingController();
   final _email = TextEditingController();
   final _senha = TextEditingController();
+  final _codigo = TextEditingController();
+  final _novaSenha = TextEditingController();
 
   final _focoPousada = FocusNode();
   final _focoTel = FocusNode();
@@ -42,6 +48,8 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
   bool _aceitou = false;
   bool _carregando = false;
   bool _confirmarEmail = false;
+  bool _recuperar = false;
+  bool _codigoVerificado = false;
   bool _trocando = false;
   String? _erro;
   String? _erroTermos;
@@ -51,7 +59,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
 
   @override
   void dispose() {
-    for (final c in [_nome, _pousada, _telefone, _email, _senha]) {
+    for (final c in [_nome, _pousada, _telefone, _email, _senha, _codigo, _novaSenha]) {
       c.dispose();
     }
     for (final f in [_focoPousada, _focoTel, _focoEmailCad, _focoSenhaCad, _focoSenhaLogin]) {
@@ -95,6 +103,12 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
     final m = e.message.toLowerCase();
     if (m.contains('invalid login credentials')) return 'E-mail ou senha incorretos.';
     if (m.contains('email not confirmed')) return 'Confirme seu e-mail antes de entrar. Veja sua caixa de entrada.';
+    if (m.contains('token has expired') || m.contains('otp_expired') || (m.contains('invalid') && (m.contains('token') || m.contains('otp')))) {
+      return 'Código inválido ou expirado. Confira os números ou peça um novo código.';
+    }
+    if (m.contains('different from the old password') || m.contains('same_password')) {
+      return 'A nova senha precisa ser diferente da senha atual.';
+    }
     if (m.contains('already registered') || m.contains('already been registered') || m.contains('user_already_exists')) {
       return 'Este e-mail já tem cadastro. Toque em "Entrar" para acessar.';
     }
@@ -114,7 +128,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
       return 'Muitas tentativas. Aguarde um pouco e tente de novo.';
     }
     final detalhe = e.message.trim().isEmpty ? '' : ' (${e.message})';
-    return (_cadastro ? 'Não foi possível criar a conta' : 'Não foi possível entrar') + detalhe + '.';
+    return '${_cadastro ? 'Não foi possível criar a conta' : 'Não foi possível entrar'}$detalhe.';
   }
 
   static const _msgRede = 'Não foi possível conectar. Verifique sua internet e tente de novo.';
@@ -184,8 +198,18 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
     });
     try {
       await Supabase.instance.client.auth.resetPasswordForEmail(email);
-    } on AuthException {
-      // Resposta neutra de propósito: não revela se o e-mail existe.
+    } on AuthException catch (e) {
+      // Limite de e-mails: avisa. Qualquer outro erro: resposta neutra
+      // (não revela se o e-mail existe).
+      final m = e.message.toLowerCase();
+      if (m.contains('rate limit') || e.statusCode == '429') {
+        if (!mounted) return;
+        setState(() {
+          _carregando = false;
+          _erro = _traduzir(e);
+        });
+        return;
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -195,25 +219,165 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
       return;
     }
     if (!mounted) return;
-    setState(() => _carregando = false);
+    _codigo.clear();
+    _novaSenha.clear();
+    _codigoVerificado = false;
+    setState(() {
+      _carregando = false;
+      _recuperar = true;
+    });
+  }
+
+  // ───────────────────── CÓDIGO DO E-MAIL ─────────────────────
+  void _aviso(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text('Se esse e-mail estiver cadastrado, enviamos um link para redefinir a senha.', style: TextStyle(color: AuthPaleta.texto)),
+        content: Text(msg, style: const TextStyle(color: AuthPaleta.texto)),
         backgroundColor: AuthPaleta.destaqueProfundo,
         behavior: SnackBarBehavior.floating,
       ),
     );
   }
 
+  bool _codigoOk() => _codigo.text.trim().length >= 6;
+
+  /// Confirma o e-mail do cadastro com o código recebido.
+  Future<void> _confirmarCodigoCadastro() async {
+    if (_carregando) return;
+    if (!_codigoOk()) {
+      setState(() => _erro = 'Digite o código de 6 números que enviamos por e-mail.');
+      return;
+    }
+    setState(() {
+      _erro = null;
+      _carregando = true;
+    });
+    try {
+      await Supabase.instance.client.auth.verifyOTP(
+        type: OtpType.signup,
+        email: _email.text.trim(),
+        token: _codigo.text.trim(),
+      );
+      if (!mounted) return;
+      widget.onLoginSucesso?.call();
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _erro = _traduzir(e));
+    } catch (_) {
+      if (mounted) setState(() => _erro = _msgRede);
+    } finally {
+      if (mounted) setState(() => _carregando = false);
+    }
+  }
+
+  Future<void> _reenviarCodigoCadastro() async {
+    if (_carregando) return;
+    setState(() {
+      _erro = null;
+      _carregando = true;
+    });
+    try {
+      await Supabase.instance.client.auth.resend(type: OtpType.signup, email: _email.text.trim());
+      if (mounted) _aviso('Enviamos um novo código. Olhe também o spam.');
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _erro = _traduzir(e));
+    } catch (_) {
+      if (mounted) setState(() => _erro = _msgRede);
+    } finally {
+      if (mounted) setState(() => _carregando = false);
+    }
+  }
+
+  Future<void> _reenviarCodigoSenha() async {
+    if (_carregando) return;
+    setState(() {
+      _erro = null;
+      _carregando = true;
+    });
+    try {
+      await Supabase.instance.client.auth.resetPasswordForEmail(_email.text.trim());
+      if (mounted) _aviso('Se esse e-mail estiver cadastrado, enviamos um novo código.');
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _erro = _traduzir(e));
+    } catch (_) {
+      if (mounted) setState(() => _erro = _msgRede);
+    } finally {
+      if (mounted) setState(() => _carregando = false);
+    }
+  }
+
+  /// Valida o código e define a nova senha.
+  Future<void> _redefinirSenha() async {
+    if (_carregando) return;
+    if (!_codigoVerificado && !_codigoOk()) {
+      setState(() => _erro = 'Digite o código de 6 números que enviamos por e-mail.');
+      return;
+    }
+    if (_novaSenha.text.length < 8) {
+      setState(() => _erro = 'A nova senha precisa ter pelo menos 8 caracteres.');
+      return;
+    }
+    setState(() {
+      _erro = null;
+      _carregando = true;
+    });
+    final auth = Supabase.instance.client.auth;
+    try {
+      if (!_codigoVerificado) {
+        // Liga antes: o main.dart não pode mandar o usuário para dentro do app agora.
+        kRecuperandoSenha.value = true;
+        await auth.verifyOTP(type: OtpType.recovery, email: _email.text.trim(), token: _codigo.text.trim());
+        _codigoVerificado = true;
+      }
+      await auth.updateUser(UserAttributes(password: _novaSenha.text));
+      kRecuperandoSenha.value = false;
+      if (!mounted) return;
+      _aviso('Senha alterada com sucesso!');
+      widget.onLoginSucesso?.call();
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _erro = _traduzir(e));
+    } catch (_) {
+      if (mounted) setState(() => _erro = _msgRede);
+    } finally {
+      if (mounted) setState(() => _carregando = false);
+    }
+  }
+
+  Future<void> _sairRecuperacao() async {
+    kRecuperandoSenha.value = false;
+    if (Supabase.instance.client.auth.currentSession != null) {
+      try {
+        await Supabase.instance.client.auth.signOut();
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    _codigo.clear();
+    _novaSenha.clear();
+    _codigoVerificado = false;
+    setState(() {
+      _recuperar = false;
+      _erro = null;
+      _ocultar = true;
+    });
+  }
+
   // ───────────────────── BUILD ─────────────────────
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: !_cadastro || _confirmarEmail,
+      canPop: (!_cadastro || _confirmarEmail) && !_recuperar,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _trocar(false);
+        if (didPop) return;
+        if (_recuperar) {
+          _sairRecuperacao();
+        } else {
+          _trocar(false);
+        }
       },
-      child: AuthFundo(child: _confirmarEmail ? _painelConfirmarEmail() : _principal()),
+      child: AuthFundo(
+        child: _recuperar
+            ? _painelRecuperar()
+            : (_confirmarEmail ? _painelConfirmarEmail() : _principal()),
+      ),
     );
   }
 
@@ -250,7 +414,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
                   layoutBuilder: (atual, anteriores) => Stack(
                     alignment: Alignment.topCenter,
                     clipBehavior: Clip.none,
-                    children: [...anteriores, if (atual != null) atual],
+                    children: [...anteriores, ?atual],
                   ),
                   child: _cadastro ? _telaCadastro() : _telaLogin(),
                 ),
@@ -706,53 +870,165 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
   // ───────────────────── CONFIRMAR E-MAIL ─────────────────────
   Widget _painelConfirmarEmail() {
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0.6, end: 1),
-                duration: const Duration(milliseconds: 700),
-                curve: Curves.elasticOut,
-                builder: (_, v, child) => Transform.scale(scale: v, child: child),
-                child: Container(
-                  width: 120,
-                  height: 120,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AuthPaleta.sucesso.withAlpha(30),
-                    border: Border.all(color: AuthPaleta.sucesso.withAlpha(120), width: 1.5),
-                  ),
-                  child: const Icon(Icons.mark_email_read_rounded, size: 56, color: AuthPaleta.sucesso),
+      child: SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _iconeEmail(),
+                const SizedBox(height: 28),
+                const Text(
+                  'Digite o código',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AuthPaleta.texto, fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.6),
                 ),
-              ),
-              const SizedBox(height: 28),
-              const Text(
-                'Confirme seu e-mail',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AuthPaleta.texto, fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.6),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Enviamos um link para\n${_email.text.trim()}\n\nToque nele para ativar a conta e depois volte aqui para entrar. Olhe também o spam.',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AuthPaleta.textoSuave, fontSize: 15, height: 1.5),
-              ),
-              const SizedBox(height: 32),
-              AuthBotao(
-                texto: 'Já confirmei, quero entrar',
-                onTap: () => setState(() {
-                  _confirmarEmail = false;
-                  _cadastro = false;
-                  _senha.clear();
-                }),
-              ),
-            ],
+                const SizedBox(height: 12),
+                Text(
+                  'Enviamos um código de 6 números para\n${_email.text.trim()}\n\nOlhe também o spam.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AuthPaleta.textoSuave, fontSize: 15, height: 1.5),
+                ),
+                const SizedBox(height: 24),
+                AuthCampo(
+                  rotulo: 'Código',
+                  dica: '000000',
+                  icone: Icons.pin_outlined,
+                  controller: _codigo,
+                  teclado: TextInputType.number,
+                  formatadores: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
+                  acao: TextInputAction.done,
+                  habilitado: !_carregando,
+                  aoEnviar: (_) => _confirmarCodigoCadastro(),
+                ),
+                _caixaErro(),
+                const SizedBox(height: 24),
+                AuthBotao(
+                  texto: 'Confirmar e entrar',
+                  icone: Icons.check_rounded,
+                  carregando: _carregando,
+                  onTap: _confirmarCodigoCadastro,
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: _carregando ? null : _reenviarCodigoCadastro,
+                  style: TextButton.styleFrom(foregroundColor: AuthPaleta.destaqueClaro, minimumSize: const Size(48, 44)),
+                  child: const Text('Reenviar código', style: TextStyle(fontWeight: FontWeight.w700)),
+                ),
+                TextButton(
+                  onPressed: _carregando
+                      ? null
+                      : () => setState(() {
+                            _confirmarEmail = false;
+                            _cadastro = false;
+                            _erro = null;
+                            _codigo.clear();
+                            _senha.clear();
+                          }),
+                  style: TextButton.styleFrom(foregroundColor: AuthPaleta.textoSuave, minimumSize: const Size(48, 44)),
+                  child: const Text('Voltar para entrar'),
+                ),
+              ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _painelRecuperar() {
+    return Center(
+      child: SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _iconeEmail(),
+                const SizedBox(height: 28),
+                const Text(
+                  'Redefinir senha',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AuthPaleta.texto, fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.6),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Se ${_email.text.trim()} estiver cadastrado, enviamos um código de 6 números.\n\nDigite o código e escolha a nova senha. Olhe também o spam.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AuthPaleta.textoSuave, fontSize: 15, height: 1.5),
+                ),
+                const SizedBox(height: 24),
+                if (!_codigoVerificado) ...[
+                  AuthCampo(
+                    rotulo: 'Código',
+                    dica: '000000',
+                    icone: Icons.pin_outlined,
+                    controller: _codigo,
+                    teclado: TextInputType.number,
+                    formatadores: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
+                    habilitado: !_carregando,
+                  ),
+                  const SizedBox(height: 20),
+                ],
+                AuthCampo(
+                  rotulo: 'Nova senha',
+                  dica: 'Mínimo de 8 caracteres',
+                  icone: Icons.lock_outline_rounded,
+                  controller: _novaSenha,
+                  senha: true,
+                  ocultar: _ocultar,
+                  aoAlternar: () => setState(() => _ocultar = !_ocultar),
+                  acao: TextInputAction.done,
+                  habilitado: !_carregando,
+                  aoEnviar: (_) => _redefinirSenha(),
+                ),
+                _caixaErro(),
+                const SizedBox(height: 24),
+                AuthBotao(
+                  texto: 'Salvar nova senha',
+                  icone: Icons.check_rounded,
+                  carregando: _carregando,
+                  onTap: _redefinirSenha,
+                ),
+                const SizedBox(height: 8),
+                if (!_codigoVerificado)
+                  TextButton(
+                    onPressed: _carregando ? null : _reenviarCodigoSenha,
+                    style: TextButton.styleFrom(foregroundColor: AuthPaleta.destaqueClaro, minimumSize: const Size(48, 44)),
+                    child: const Text('Reenviar código', style: TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+                TextButton(
+                  onPressed: _carregando ? null : _sairRecuperacao,
+                  style: TextButton.styleFrom(foregroundColor: AuthPaleta.textoSuave, minimumSize: const Size(48, 44)),
+                  child: const Text('Voltar para entrar'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _iconeEmail() {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.6, end: 1),
+      duration: const Duration(milliseconds: 700),
+      curve: Curves.elasticOut,
+      builder: (_, v, child) => Transform.scale(scale: v, child: child),
+      child: Container(
+        width: 96,
+        height: 96,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: AuthPaleta.sucesso.withAlpha(30),
+          border: Border.all(color: AuthPaleta.sucesso.withAlpha(120), width: 1.5),
+        ),
+        child: const Icon(Icons.mark_email_read_rounded, size: 46, color: AuthPaleta.sucesso),
       ),
     );
   }
