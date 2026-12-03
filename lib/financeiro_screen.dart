@@ -636,7 +636,7 @@ class _FinanceiroScreenTabState extends State<FinanceiroScreenTab> with SingleTi
                   height: 54,
                   child: AnimatedBuilder(
                     animation: _prog,
-                    builder: (_, __) => CustomPaint(size: const Size(double.infinity, 54), painter: _SparkPainter(valores: spark, cor: fg, progresso: _prog.value)),
+                    builder: (_, _) => CustomPaint(size: const Size(double.infinity, 54), painter: _SparkPainter(valores: spark, cor: fg, progresso: _prog.value)),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -689,7 +689,7 @@ class _FinanceiroScreenTabState extends State<FinanceiroScreenTab> with SingleTi
                               Container(height: 8, color: fg.withValues(alpha: 0.18)),
                               AnimatedBuilder(
                                 animation: _prog,
-                                builder: (_, __) => FractionallySizedBox(widthFactor: (consumo * _prog.value).clamp(0.0, 1.0), child: Container(height: 8, color: lucroNeg ? const Color(0xFFFFB4B4) : fg)),
+                                builder: (_, _) => FractionallySizedBox(widthFactor: (consumo * _prog.value).clamp(0.0, 1.0), child: Container(height: 8, color: lucroNeg ? const Color(0xFFFFB4B4) : fg)),
                               ),
                             ],
                           ),
@@ -999,7 +999,7 @@ class _FinanceiroScreenTabState extends State<FinanceiroScreenTab> with SingleTi
                   ],
                 ),
               ),
-              if (direita != null) direita,
+              ?direita,
             ],
           ),
           if (topo != null) ...[const SizedBox(height: 12), topo],
@@ -1038,7 +1038,7 @@ class _FinanceiroScreenTabState extends State<FinanceiroScreenTab> with SingleTi
                 label: 'Gráfico de barras de entradas e gastos. Mês selecionado: ${rotulos[sel]}, entradas ${_v(e)}, gastos ${_v(s)}.',
                 child: AnimatedBuilder(
                   animation: _prog,
-                  builder: (_, __) => CustomPaint(
+                  builder: (_, _) => CustomPaint(
                     size: Size(box.maxWidth, 200),
                     painter: _BarrasPainter(ent: ent, sai: sai, rotulos: rotulos, sel: sel, progresso: _prog.value, corEnt: c.green, corSai: c.red, corGrade: c.border, corTexto: c.text3, corTextoSel: c.text),
                   ),
@@ -1157,7 +1157,7 @@ class _FinanceiroScreenTabState extends State<FinanceiroScreenTab> with SingleTi
                   label: 'Gráfico da evolução do caixa. De ${_v(serie.valores.first)} para ${_v(serie.valores.last)}.',
                   child: AnimatedBuilder(
                     animation: _prog,
-                    builder: (_, __) => CustomPaint(
+                    builder: (_, _) => CustomPaint(
                       size: Size(box.maxWidth, 190),
                       painter: _LinhaPainter(valores: serie.valores, progresso: _prog.value, sel: idx, cor: c.brand, corGrade: c.border, corTexto: c.text3, corFundo: c.surface, rotuloIni: _dm(serie.dias.first), rotuloFim: _dm(serie.dias.last)),
                     ),
@@ -1230,7 +1230,7 @@ class _FinanceiroScreenTabState extends State<FinanceiroScreenTab> with SingleTi
                       children: [
                         AnimatedBuilder(
                           animation: _prog,
-                          builder: (_, __) => CustomPaint(
+                          builder: (_, _) => CustomPaint(
                             size: Size(tam, tam),
                             painter: _DonutPainter(valores: [for (final e in ordenado) e.value], cores: [for (var i = 0; i < ordenado.length; i++) paleta[i % paleta.length]], sel: sel, progresso: _prog.value, fundo: c.border),
                           ),
@@ -1293,7 +1293,7 @@ class _FinanceiroScreenTabState extends State<FinanceiroScreenTab> with SingleTi
                                               tween: Tween(begin: 0, end: pct),
                                               duration: const Duration(milliseconds: 700),
                                               curve: Curves.easeOutCubic,
-                                              builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: 6, backgroundColor: c.track, color: cor),
+                                              builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 6, backgroundColor: c.track, color: cor),
                                             ),
                                           ),
                                         ),
@@ -1357,7 +1357,7 @@ class _FinanceiroScreenTabState extends State<FinanceiroScreenTab> with SingleTi
                                 tween: Tween(begin: 0, end: soma[i] / maxV),
                                 duration: Duration(milliseconds: 600 + i * 80),
                                 curve: Curves.easeOutCubic,
-                                builder: (_, v, __) => Stack(
+                                builder: (_, v, _) => Stack(
                                   children: [
                                     Container(height: 14, decoration: BoxDecoration(color: c.border.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(99))),
                                     Container(height: 14, width: math.max(v > 0 ? 8.0 : 0.0, box.maxWidth * v), decoration: BoxDecoration(color: i == melhor ? c.green : c.brand.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(99))),
@@ -1881,7 +1881,7 @@ class _Contagem extends StatelessWidget {
       tween: Tween(begin: 0, end: valor),
       duration: const Duration(milliseconds: 900),
       curve: Curves.easeOutCubic,
-      builder: (_, v, __) => Text(formato(v), maxLines: 1, style: estilo),
+      builder: (_, v, _) => Text(formato(v), maxLines: 1, style: estilo),
     );
   }
 }
