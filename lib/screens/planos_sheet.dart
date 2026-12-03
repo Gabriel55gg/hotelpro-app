@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase, FunctionException;
+import 'package:url_launcher/url_launcher.dart';
 
 import '../main.dart';
 
@@ -158,7 +161,15 @@ class PlanosSheet extends StatefulWidget {
 class _PlanosSheetState extends State<PlanosSheet> {
   PlanoTipo _plano = PlanoTipo.anual;
   bool _carregando = false;
+  bool _aguardando = false; // esperando o cliente concluir o cartão no Asaas
+  Timer? _timer;
   String? _erro;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
 
   static const _beneficios = [
     ('📅', 'Agenda de reservas sem conflito'),
@@ -171,32 +182,109 @@ class _PlanosSheetState extends State<PlanosSheet> {
       ? '${moeda(Planos.precoMensal)}/mês'
       : '${moeda(Planos.precoAnual)}/ano (${moeda(Planos.anualPorMes)}/mês)';
 
+  /// Abre a página segura do Asaas para o cliente cadastrar o cartão.
+  /// O teste só começa quando o Asaas confirma (aviso recebido pelo servidor).
   Future<void> _comecarTeste() async {
     setState(() {
       _carregando = true;
       _erro = null;
     });
     try {
-      await Supabase.instance.client.rpc('iniciar_teste');
-      globalAssinatura.value = const AssinaturaInfo(StatusAssinatura.teste, Planos.diasTeste);
-      HapticFeedback.mediumImpact();
+      final res = await Supabase.instance.client.functions.invoke(
+        'criar-checkout',
+        body: {'plano': _plano.name},
+      ).timeout(const Duration(seconds: 75));
+
+      final data = res.data;
+      final url = data is Map ? data['url'] as String? : null;
+      if (url == null || url.isEmpty) throw Exception('sem link');
+
+      final abriu = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
       if (!mounted) return;
-      final nav = Navigator.of(context);
-      final msgr = ScaffoldMessenger.of(context);
-      nav.pop();
-      msgr.showSnackBar(SnackBar(
-        content: const Text('Seu teste de 30 dias começou! 🎉', style: TextStyle(fontWeight: FontWeight.w800)),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ));
+      if (!abriu) {
+        setState(() {
+          _carregando = false;
+          _erro = 'Não consegui abrir a página do cartão. Tente de novo.';
+        });
+        return;
+      }
+      setState(() {
+        _carregando = false;
+        _aguardando = true;
+      });
+      _iniciarVerificacao();
+    } on FunctionException catch (e) {
+      if (!mounted) return;
+      final det = e.details;
+      final msg = det is Map && det['erro'] is String ? det['erro'] as String : null;
+      setState(() {
+        _carregando = false;
+        _erro = msg ?? 'Não foi possível iniciar o pagamento. Tente de novo.';
+      });
     } catch (_) {
       if (mounted) {
         setState(() {
           _carregando = false;
-          _erro = 'Não foi possível iniciar o teste. Verifique a internet e tente de novo.';
+          _erro = 'Não foi possível iniciar o pagamento. Verifique a internet e tente de novo.';
         });
       }
     }
+  }
+
+  /// Pergunta ao banco, de tempos em tempos, se o teste já foi liberado.
+  void _iniciarVerificacao() {
+    _timer?.cancel();
+    final limite = DateTime.now().add(const Duration(minutes: 15));
+    _timer = Timer.periodic(const Duration(seconds: 4), (t) async {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      if (DateTime.now().isAfter(limite)) {
+        t.cancel();
+        setState(() {
+          _aguardando = false;
+          _erro = 'Não recebemos a confirmação do cartão. Se você concluiu, toque em "Verificar agora".';
+        });
+        return;
+      }
+      await _verificarConfirmacao(silencioso: true);
+    });
+  }
+
+  Future<void> _verificarConfirmacao({bool silencioso = false}) async {
+    try {
+      final email = Supabase.instance.client.auth.currentUser?.email;
+      if (email == null) return;
+      final emp = await Supabase.instance.client.from('empresas').select().eq('email', email).maybeSingle();
+      if (!mounted) return;
+      final info = emp == null ? null : AssinaturaInfo.fromEmpresa(Map<String, dynamic>.from(emp));
+      if (info != null && (info.status == StatusAssinatura.teste || info.status == StatusAssinatura.assinante)) {
+        _timer?.cancel();
+        globalAssinatura.value = info;
+        HapticFeedback.mediumImpact();
+        final nav = Navigator.of(context);
+        final msgr = ScaffoldMessenger.of(context);
+        nav.pop();
+        msgr.showSnackBar(SnackBar(
+          content: const Text('Cartão confirmado! Seu teste de 30 dias começou! 🎉', style: TextStyle(fontWeight: FontWeight.w800)),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ));
+      } else if (!silencioso) {
+        setState(() => _erro = 'Ainda não recebemos a confirmação. Conclua o cartão na página aberta e tente de novo em instantes.');
+      }
+    } catch (_) {
+      if (!silencioso && mounted) setState(() => _erro = 'Não foi possível verificar agora. Tente de novo.');
+    }
+  }
+
+  void _cancelarEspera() {
+    _timer?.cancel();
+    setState(() {
+      _aguardando = false;
+      _erro = null;
+    });
   }
 
   Future<void> _assinar() async {
@@ -324,6 +412,9 @@ class _PlanosSheetState extends State<PlanosSheet> {
                         ),
                 ),
                 const SizedBox(height: 18),
+                if (_aguardando)
+                  _blocoAguardando(c)
+                else
                 BotaoAnimado(
                   onTap: _carregando ? () {} : (teste ? _comecarTeste : _assinar),
                   child: Container(
@@ -345,19 +436,19 @@ class _PlanosSheetState extends State<PlanosSheet> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  teste ? 'Sem cobrança hoje. Depois do teste: $_precoDepois.' : 'Cobrança de $_precoDepois pela Google Play.',
+                  teste ? 'Você cadastra o cartão agora, mas não paga nada hoje. Depois do teste: $_precoDepois.' : 'Cobrança de $_precoDepois pela Google Play.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12.5, color: c.text2, height: 1.4),
                 ),
                 if (teste && !widget.obrigatorio) ...[
                   const SizedBox(height: 6),
                   TextButton(
-                    onPressed: _carregando ? null : _assinar,
+                    onPressed: (_carregando || _aguardando) ? null : _assinar,
                     style: TextButton.styleFrom(foregroundColor: c.brandDark, minimumSize: const Size(48, 44)),
                     child: const Text('Prefiro assinar agora, sem teste', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                   ),
                   TextButton(
-                    onPressed: _carregando ? null : () => Navigator.of(context).pop(),
+                    onPressed: (_carregando || _aguardando) ? null : () => Navigator.of(context).pop(),
                     style: TextButton.styleFrom(foregroundColor: c.text3, minimumSize: const Size(48, 40)),
                     child: const Text('Agora não', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                   ),
@@ -366,6 +457,40 @@ class _PlanosSheetState extends State<PlanosSheet> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _blocoAguardando(HotelColors c) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: c.brandSoft,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: c.brand, width: c.bw),
+      ),
+      child: Column(
+        children: [
+          SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.8, color: c.brand)),
+          const SizedBox(height: 12),
+          Text('Aguardando a confirmação do cartão…',
+              textAlign: TextAlign.center, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
+          const SizedBox(height: 6),
+          Text('Conclua o cadastro na página que abriu. Quando o cartão for aprovado, o teste começa sozinho.',
+              textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: c.text2, height: 1.4)),
+          const SizedBox(height: 10),
+          TextButton(
+            onPressed: () => _verificarConfirmacao(),
+            style: TextButton.styleFrom(foregroundColor: c.brandDark, minimumSize: const Size(48, 44)),
+            child: const Text('Verificar agora', style: TextStyle(fontWeight: FontWeight.w800)),
+          ),
+          TextButton(
+            onPressed: _cancelarEspera,
+            style: TextButton.styleFrom(foregroundColor: c.text3, minimumSize: const Size(48, 40)),
+            child: const Text('Cancelar', style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ],
       ),
     );
   }
